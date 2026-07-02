@@ -76,17 +76,7 @@ public class ScoreManager : MonoBehaviour
         multiplierRoutine =
             StartCoroutine(MultiplierRoutine(duration));
 
-        GameEvents.OnScoreMultiplierChanged?.Invoke(
-            CurrentMultiplier
-        );
-
-        Debug.Log(
-            "Multiplier x" +
-            CurrentMultiplier +
-            " for " +
-            duration +
-            " seconds"
-        );
+        GameEvents.OnScoreMultiplierChanged?.Invoke(CurrentMultiplier);
     }
     private IEnumerator MultiplierRoutine(float duration)
     {
@@ -96,7 +86,5 @@ public class ScoreManager : MonoBehaviour
         multiplierRoutine = null;
 
         GameEvents.OnScoreMultiplierChanged?.Invoke(1);
-
-        Debug.Log("Multiplier expired");
     }
 }

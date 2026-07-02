@@ -7,7 +7,5 @@ public class HealthPickup : MonoBehaviour, ICollectibleEffect
     public void Apply(PlayerController player)
     {
         player.Heal(healAmount);
-
-        Debug.Log("Player healed");
     }
 }

@@ -11,14 +11,10 @@ public class FreezePickup : MonoBehaviour, ICollectibleEffect
 
     private System.Collections.IEnumerator FreezeRoutine()
     {
-        Debug.Log("Freeze started");
-
         GameEvents.OnFreezeObstacles?.Invoke();
 
         yield return new WaitForSeconds(freezeDuration);
 
         GameEvents.OnUnfreezeObstacles?.Invoke();
-
-        Debug.Log("Freeze ended");
     }
 }

@@ -72,8 +72,6 @@ public class WaveManager : MonoBehaviour
 
         spawnManager.SetObstacleSpawnRate(spawnRate);
         GameEvents.OnWaveChanged?.Invoke(currentWave);
-        Debug.Log("Wave " + currentWave);
-        Debug.Log("Spawn Rate: " + spawnRate);
     }
 
     void NextWave()

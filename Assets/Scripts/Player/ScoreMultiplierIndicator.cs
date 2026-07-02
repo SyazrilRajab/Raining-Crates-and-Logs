@@ -24,8 +24,6 @@ public class ScoreMultiplierIndicator : MonoBehaviour
 
     void UpdateMultiplier(int multiplier)
     {
-        Debug.Log("UI received multiplier: " + multiplier);
-
         if (multiplier > 1)
         {
             multiplierText.text = "Multiplier: x" + multiplier;

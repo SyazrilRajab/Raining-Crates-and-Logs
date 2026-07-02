@@ -15,7 +15,6 @@ public class RestartButton : MonoBehaviour
     }
     public void RestartGame()
     {
-        Debug.Log("CLICKED");
         GameEvents.OnRestart?.Invoke();
     }
 }

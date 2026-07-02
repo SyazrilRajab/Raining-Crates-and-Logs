@@ -37,9 +37,7 @@ public class GameManager : MonoBehaviour
 
     void StartGame(int difficulty)
     {
-        Debug.Log("Timescale: " + Time.timeScale);
         Time.timeScale = 1f;
-        Debug.Log("StartGame called");
         currentDifficulty = difficulty;
         stateMachine.SetState(new PlayingState(difficulty));
         GameEvents.OnGameStart?.Invoke();
@@ -51,7 +49,6 @@ public class GameManager : MonoBehaviour
 
         isGameOver = true;
 
-        Debug.Log("GameOver called ONCE");
         stateMachine.SetState(new GameOverState());
         GameEvents.OnGameOver?.Invoke();
     }
@@ -61,7 +58,6 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
         isGameOver = false; // 👈 reset guard
         isPaused = false;
-        Debug.Log("RestartGame called");
         stateMachine.SetState(new MenuState());
     }
     void PauseGame()
@@ -75,7 +71,6 @@ public class GameManager : MonoBehaviour
 
     void ResumeGame()
     {
-        Debug.Log("Timescale: " + Time.timeScale);
         if (!isPaused) return;
 
         isPaused = false;

@@ -31,8 +31,6 @@ public class PlayerActiveState : IPlayerState
 
     public void Dash()
     {
-        Debug.Log("Can Dash: " + player.CanDash);
-
         if (!player.CanDash)
             return;
 
@@ -44,7 +42,6 @@ public class PlayerActiveState : IPlayerState
     {
         if (player.ConsumeShield())
         {
-            Debug.Log("Shield blocked damage");
             return;
         }
         player.ApplyDamage(1);

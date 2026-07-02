@@ -6,9 +6,9 @@ public class SpawnManager : MonoBehaviour
 {
     [SerializeField] private float xRangeMin = 0f;
     [SerializeField] private float xRangeMax = 20f;
-    [SerializeField] private float ySpawnPos = 10f;
     [SerializeField] private float minSpacing = 2f;
     [SerializeField] private float obstacleSpawnRate = 1f;
+    [SerializeField] private float spawnOffset = 2f;
 
     public List<GameObject> obstacles;
     private Coroutine spawnCoroutine;
@@ -134,7 +134,9 @@ public class SpawnManager : MonoBehaviour
 
         lastSpawnX = x;
 
-        Vector3 spawnPos = new Vector3(x, ySpawnPos, 0f);
+        float spawnY =CameraManager.Instance.GetTopWorldY() + spawnOffset;
+
+        Vector3 spawnPos =new Vector3(x,spawnY,0f);
         GameObject prefab = obstacles[index];
 
         Instantiate(prefab,spawnPos,prefab.transform.rotation);
@@ -147,16 +149,13 @@ public class SpawnManager : MonoBehaviour
 
         float x = Random.Range(xRangeMin, xRangeMax);
 
-        Vector3 spawnPos =
-            new Vector3(x, ySpawnPos, 0f);
+        float spawnY = CameraManager.Instance.GetTopWorldY() + spawnOffset;
+
+        Vector3 spawnPos = new Vector3(x, spawnY, 0f);
 
         GameObject prefab = collectibles[index];
 
-        Instantiate(
-            prefab,
-            spawnPos,
-            prefab.transform.rotation
-        );
+        Instantiate(prefab,spawnPos,prefab.transform.rotation);
     }
     public void SetObstacleSpawnRate(float newRate)
     {

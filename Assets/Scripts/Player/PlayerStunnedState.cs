@@ -14,7 +14,6 @@ public class PlayerStunnedState : IPlayerState
 
     public void Enter()
     {
-        Debug.Log("Player Stunned");
         stunTimer = stunDuration;
         player.StartDamageFlash();
     }

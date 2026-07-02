@@ -16,8 +16,6 @@ public class PlayerDashState : IPlayerState
 
     public void Enter()
     {
-        Debug.Log("Player Dash");
-
         dashTimer = dashDuration;
 
         player.EnableDashTrail();

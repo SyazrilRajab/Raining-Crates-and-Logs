@@ -243,7 +243,6 @@ public class PlayerController : MonoBehaviour, IDamageable
         // Shield absorbs one incoming hit
         if (ConsumeShield())
         {
-            Debug.Log("Shield blocked damage");
             return;
         }
         currentHP -= amount;
@@ -273,7 +272,6 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         if (context.performed)
         {
-            Debug.Log("Dash pressed");
             dashPressed = true;
         }
     }
@@ -292,9 +290,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     }
     public void DashMove(float dashSpeed)
     {
-        transform.Translate(
-            Vector3.right * LastInput * dashSpeed * Time.deltaTime
-        );
+        transform.Translate(Vector3.right * LastInput * dashSpeed * Time.deltaTime);
     }
     public void ClampToArena()
     {

@@ -12,7 +12,7 @@ public class PlayerStoppedState : IPlayerState
 
     public void Enter()
     {
-        Debug.Log("Player Stopped");
+        
     }
 
     public void Update() { }
