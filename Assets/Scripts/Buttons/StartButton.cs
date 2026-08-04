@@ -13,8 +13,6 @@ public class StartButton : MonoBehaviour
 
     private void StartGame()
     {
-        Debug.Log("Start pressed");
-
         GameEvents.OnGameStartWithDifficulty?.Invoke(1);
     }
 }

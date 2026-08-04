@@ -4,6 +4,7 @@ using UnityEngine;
 public class LivesManager : MonoBehaviour
 {
     public TextMeshProUGUI livesText;
+    [SerializeField] private PlayerController player;
 
     // ========================
     // Event Subscriptions
@@ -22,13 +23,11 @@ public class LivesManager : MonoBehaviour
 
     void UpdateLives(int hp)
     {
-        Debug.Log("Updating lives: " + hp);
-        livesText.text = "Lives: " + hp;
+        livesText.text = "Lives: " + hp + "/" + player.MaxHP;
     }
 
     void ResetLives()
     {
-        UpdateLives(3);
-
+        UpdateLives(player.MaxHP);
     }
 }

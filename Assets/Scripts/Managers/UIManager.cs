@@ -25,6 +25,8 @@ public class UIManager : MonoBehaviour
         GameEvents.OnRestart += ResetUI;
         GameEvents.OnPaused += ShowPauseUI;
         GameEvents.OnResumed += HidePauseUI;
+        GameEvents.OnUpgradeMenuOpened += HidePauseButton;
+        GameEvents.OnUpgradeMenuClosed += ShowPauseButton;
     }
 
     void OnDisable()
@@ -34,6 +36,8 @@ public class UIManager : MonoBehaviour
         GameEvents.OnRestart -= ResetUI;
         GameEvents.OnPaused -= ShowPauseUI;
         GameEvents.OnResumed -= HidePauseUI;
+        GameEvents.OnUpgradeMenuOpened -= HidePauseButton;
+        GameEvents.OnUpgradeMenuClosed -= ShowPauseButton;
     }
 
     void ShowGameUI()
@@ -81,5 +85,14 @@ public class UIManager : MonoBehaviour
         pauseButton.SetActive(true);
         restartButton.gameObject.SetActive(false);
         resumeButton.SetActive(false);
+    }
+    void HidePauseButton()
+    {
+        pauseButton.SetActive(false);
+    }
+
+    void ShowPauseButton()
+    {
+        pauseButton.SetActive(true);
     }
 }

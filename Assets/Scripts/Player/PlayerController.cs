@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,29 +13,25 @@ public class PlayerController : MonoBehaviour, IDamageable
     // Inspector Settings
     // ========================
     [SerializeField] private int maxHP = 3;
-
     [SerializeField] private float speed = 10f;
     [SerializeField] private float dashCooldown = 2f;
-
     [SerializeField] private GameObject shieldVisual;
-
-    // Current arena bounds
-    // May later become dynamic with procedural levels
-    [SerializeField] private float xRangeMax = 20f;
-    [SerializeField] private float xRangeMin = 0f;
+    [SerializeField] private float stickySlowMultiplier = 0.5f;
+    [SerializeField] private float slideSpeed = 12f;
 
     // ========================
     // Public Properties
     // ========================
-
+    private float XRangeMin => CameraManager.Instance.LeftBoundary;
+    private float XRangeMax => CameraManager.Instance.RightBoundary;
     public float LastInput => lastInput;
     public float MoveInput => moveInput;
     public float Speed => speed;
     public int CurrentHP => currentHP;
+    public int MaxHP => maxHP;
     public bool DashPressed => dashPressed;
     public bool IsDashing => currentState is PlayerDashState;
     public bool CanDash => !dashOnCooldown;
-
 
     // ========================
     // Components
@@ -51,13 +48,9 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     // Mobile drag movement
     private bool isDragging;
-
     private Vector2 dragCurrent;
     private float dragInput;
-
     private float moveInput;
-    
-
     // Stores last movement direction for dash behavior
     private float lastInput;
     private bool dashPressed;
@@ -67,10 +60,18 @@ public class PlayerController : MonoBehaviour, IDamageable
     // Health & Status
     // ========================
 
+    private int baseMaxHP;
+    private float baseDashCooldown;
+    private float baseMoveSpeed;
     private int currentHP;
- 
+    private float baseSpeed;
+    private float defaultDashCooldown;
+    private int defaultMaxHP;
     // Temporary defensive pickup
     private bool hasShield;
+    private bool isSliding;
+    private float slideDirection;
+    private readonly List<StickyObstacle> stickyObstacles = new();
 
     // ========================
     // State Machine
@@ -90,6 +91,12 @@ public class PlayerController : MonoBehaviour, IDamageable
 
     void Start()
     {
+        baseMoveSpeed = speed;
+        baseDashCooldown = dashCooldown;
+        baseMaxHP = maxHP;
+        baseSpeed = speed;
+        defaultDashCooldown = dashCooldown;
+        defaultMaxHP = maxHP;
         mainCamera = Camera.main;
         startPosition = transform.position;
         currentHP = maxHP;
@@ -105,7 +112,6 @@ public class PlayerController : MonoBehaviour, IDamageable
         trail = GetComponent<TrailRenderer>();
         animator = GetComponentInChildren<Animator>();
     }
-
     void Update()
     {
         float input = moveInput;
@@ -113,26 +119,18 @@ public class PlayerController : MonoBehaviour, IDamageable
         // Override keyboard/controller input while dragging
         if (isDragging)
         {
-            float playerScreenX =
-            mainCamera.WorldToScreenPoint(transform.position).x;
-
-            float deltaX =
-                dragCurrent.x - playerScreenX;
-
+            float playerScreenX = mainCamera.WorldToScreenPoint(transform.position).x;
+            float deltaX = dragCurrent.x - playerScreenX;
             // Prevent tiny drag movements from moving player
             float deadZone = 20f;
-
-            
             if (Mathf.Abs(deltaX) < deadZone)
             {
                 dragInput = 0f;
             }
             else
             {
-                dragInput =
-                    Mathf.Clamp(deltaX / 200f, -1f, 1f);
+                dragInput = Mathf.Clamp(deltaX / 200f, -1f, 1f);
             }
-
             input = dragInput;
         }
         else
@@ -145,30 +143,36 @@ public class PlayerController : MonoBehaviour, IDamageable
             // Remember last movement direction for dash
             lastInput = input;
         }
-
         currentState?.Move(input);
         currentState?.Update();
         animator.SetFloat("Speed_f",Mathf.Abs(input));
     }
-
+    void LateUpdate()
+    {
+        ClampToArena();
+    }
     public void OnMove(InputAction.CallbackContext context)
     {
         moveInput = context.ReadValue<float>();
     }
-
     public void Move(float input)
     {
+        if (isSliding)
+        {
+            transform.Translate(Vector3.right * slideDirection * slideSpeed * Time.deltaTime);
+
+            ClampToArena();
+
+            if (transform.position.x <= XRangeMin || transform.position.x >= XRangeMax)
+            {
+                isSliding = false;
+            }
+
+            return;
+        }
         transform.Translate(Vector3.right * input * speed * Time.deltaTime);
 
-        ClampHorizontalPosition();
-    }
-    private void ClampHorizontalPosition()
-    {
-        Vector3 pos = transform.position;
-
-        pos.x = Mathf.Clamp(pos.x,xRangeMin,xRangeMax);
-
-        transform.position = pos;
+        ClampToArena();
     }
 
     // Damage is processed through player states
@@ -191,32 +195,26 @@ public class PlayerController : MonoBehaviour, IDamageable
     void OnEnable()
     {
         GameEvents.OnGameStart += EnablePlayer;
-        GameEvents.OnGameOver += DisablePlayer;
         GameEvents.OnRestart += ResetPlayer;
-        GameEvents.OnPaused += PausePlayer;
         GameEvents.OnResumed += ResumePlayer;
+        GameEvents.OnGameOver += StopPlayer;
+        GameEvents.OnPaused += StopPlayer;
     }
 
     void OnDisable()
     {
         GameEvents.OnGameStart -= EnablePlayer;
-        GameEvents.OnGameOver -= DisablePlayer;
         GameEvents.OnRestart -= ResetPlayer;
-        GameEvents.OnPaused -= PausePlayer;
         GameEvents.OnResumed -= ResumePlayer;
+        GameEvents.OnGameOver -= StopPlayer;
+        GameEvents.OnPaused -= StopPlayer;
     }
 
     void EnablePlayer()
     {
         SetState(new PlayerActiveState(this));
     }
-
-    void DisablePlayer()
-    {
-        SetState(new PlayerStoppedState(this));
-    }
-
-    void PausePlayer()
+    private void StopPlayer()
     {
         SetState(new PlayerStoppedState(this));
     }
@@ -230,14 +228,19 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         dashPressed = false;
         transform.position = startPosition;
-
+        maxHP = baseMaxHP;
+        speed = baseMoveSpeed;
+        baseSpeed = baseMoveSpeed;
+        dashCooldown = baseDashCooldown;
         currentHP = maxHP;
+        ResetUpgrades();
         GameEvents.OnHealthChanged?.Invoke(currentHP);
-
         dashOnCooldown = false;
-
         SetState(new PlayerStoppedState(this));
     }
+    // ========================
+    // Health
+    // ========================
     public void ApplyDamage(int amount)
     {
         // Shield absorbs one incoming hit
@@ -260,14 +263,89 @@ public class PlayerController : MonoBehaviour, IDamageable
     public void Heal(int amount)
     {
         currentHP += amount;
-
         if (currentHP > maxHP)
         {
             currentHP = maxHP;
         }
-
         GameEvents.OnHealthChanged?.Invoke(currentHP);
     }
+    // Enables one-time damage protection
+    public void EnableShield()
+    {
+        hasShield = true;
+
+        if (shieldVisual != null)
+        {
+            shieldVisual.SetActive(true);
+        }
+    }
+
+    // Returns true if shield absorbed the hit
+    public bool ConsumeShield()
+    {
+        if (!hasShield)
+            return false;
+
+        hasShield = false;
+
+        if (shieldVisual != null)
+        {
+            shieldVisual.SetActive(false);
+        }
+
+        return true;
+    }
+    // ========================
+    // Upgrades
+    // ========================
+    private void ResetUpgrades()
+    {
+        speed = baseSpeed;
+        dashCooldown = defaultDashCooldown;
+        maxHP = defaultMaxHP;
+
+        stickyObstacles.Clear();
+
+        UpdateStickySpeed();
+
+        hasShield = false;
+
+        if (shieldVisual != null)
+            shieldVisual.SetActive(false);
+    }
+    public void ApplyUpgrade(UpgradeData upgrade)
+    {
+        switch (upgrade.type)
+        {
+            case UpgradeType.MaxHealth:
+                maxHP += Mathf.RoundToInt(upgrade.amount);
+                Heal(Mathf.RoundToInt(upgrade.amount));
+                break;
+
+            case UpgradeType.Shield:
+                EnableShield();
+                break;
+
+            case UpgradeType.DashCooldown:
+                dashCooldown = Mathf.Max(0.2f, dashCooldown - upgrade.amount);
+                break;
+
+            case UpgradeType.DashSpeed:
+                // We'll implement this later.
+                break;
+
+            case UpgradeType.MoveSpeed:
+                speed += upgrade.amount;
+                break;
+
+            case UpgradeType.ScoreMultiplier:
+                // We'll implement this later.
+                break;
+        }
+    }
+    // ========================
+    // Dash
+    // ========================
     public void OnDash(InputAction.CallbackContext context)
     {
         if (context.performed)
@@ -285,6 +363,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     public void ConsumeDash()
     {
         dashPressed = false;
+        NotifyStickiesDash();
         GameEvents.OnDashUsed?.Invoke(dashCooldown);
         StartCoroutine(DashCooldownRoutine());
     }
@@ -296,17 +375,13 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         Vector3 pos = transform.position;
 
+        pos.x = Mathf.Clamp(pos.x, XRangeMin, XRangeMax);
         pos.y = lockedY;
         pos.z = lockedZ;
 
-        pos.x = Mathf.Clamp(pos.x, xRangeMin, xRangeMax);
-
         transform.position = pos;
     }
-    void LateUpdate()
-    {
-        ClampToArena();
-    }
+    
     public void OnPointPress(InputAction.CallbackContext context)
     {
         if (context.started)
@@ -380,31 +455,42 @@ public class PlayerController : MonoBehaviour, IDamageable
             trail.emitting = false;
         }
     }
-
-    // Enables one-time damage protection
-    public void EnableShield()
+    // ========================
+    // Sticky Effects
+    // ========================
+    public void AttachSticky(StickyObstacle sticky)
     {
-        hasShield = true;
+        stickyObstacles.Add(sticky);
+        UpdateStickySpeed();
+    }
+    public void RemoveSticky(StickyObstacle sticky)
+    {
+        if (!stickyObstacles.Remove(sticky))
+            return;
 
-        if (shieldVisual != null)
+        UpdateStickySpeed();
+        Destroy(sticky.gameObject);
+    }
+    private void UpdateStickySpeed()
+    {
+        speed = baseSpeed * Mathf.Pow(stickySlowMultiplier, stickyObstacles.Count);
+    }
+    private void NotifyStickiesDash()
+    {
+        foreach (StickyObstacle sticky in new List<StickyObstacle>(stickyObstacles))
         {
-            shieldVisual.SetActive(true);
+            sticky.OnDash();
         }
     }
-
-    // Returns true if shield absorbed the hit
-    public bool ConsumeShield()
+    // ========================
+    // Slide Effects
+    // ========================
+    public void StartSliding(float direction)
     {
-        if (!hasShield)
-            return false;
+        if (isSliding)
+            return;
 
-        hasShield = false;
-
-        if (shieldVisual != null)
-        {
-            shieldVisual.SetActive(false);
-        }
-
-        return true;
+        isSliding = true;
+        slideDirection = direction;
     }
 }

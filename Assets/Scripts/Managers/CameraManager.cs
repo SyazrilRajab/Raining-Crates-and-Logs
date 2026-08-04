@@ -2,64 +2,86 @@ using UnityEngine;
 
 public class CameraManager : MonoBehaviour
 {
+    [Header("Zoom")]
     [SerializeField] private float zoomSpeed = 2f;
-    [SerializeField] private float spawnOffset = 2f;
-
-    private float targetZ;
 
     public static CameraManager Instance;
 
     private Camera mainCamera;
 
-    void Update()
-    {
-        Vector3 pos = transform.position;
+    private float targetSize;
+    private float defaultSize;
+    private Vector3 defaultPosition;
 
-        pos.z = Mathf.Lerp(pos.z, targetZ, zoomSpeed * Time.deltaTime);
+    // World-space Y that should always stay at the bottom
+    private float bottomWorldY;
 
-        transform.position = pos;
-    }
+    // ========================
+    // Camera Boundaries
+    // ========================
+
+    public float LeftBoundary =>
+        mainCamera.ViewportToWorldPoint(new Vector3(0f, 0.5f, 0f)).x;
+
+    public float RightBoundary =>
+        mainCamera.ViewportToWorldPoint(new Vector3(1f, 0.5f, 0f)).x;
+
+    public float TopBoundary =>
+        mainCamera.ViewportToWorldPoint(new Vector3(0.5f, 1f, 0f)).y;
+
+    public float BottomBoundary =>
+        mainCamera.ViewportToWorldPoint(new Vector3(0.5f, 0f, 0f)).y;
+
     private void Awake()
     {
-        targetZ = transform.position.z;
         Instance = this;
         mainCamera = Camera.main;
+        defaultSize = mainCamera.orthographicSize;
+        defaultPosition = transform.position;
+        targetSize = defaultSize;
+        // Remember where the bottom of the screen is
+        bottomWorldY = transform.position.y - defaultSize;
+    }
+    void Update()
+    {
+        // Smooth zoom
+        mainCamera.orthographicSize =Mathf.Lerp(mainCamera.orthographicSize,targetSize,zoomSpeed * Time.deltaTime);
+        // Keep the bottom edge fixed
+        Vector3 pos = transform.position;
+
+        float desiredY = bottomWorldY + mainCamera.orthographicSize;
+
+        pos.y = Mathf.Lerp(pos.y,desiredY,zoomSpeed * Time.deltaTime);
+
+        transform.position = pos;
     }
     void OnEnable()
     {
         GameEvents.OnWaveChanged += UpdateZoom;
+        GameEvents.OnRestart += ResetCamera;
     }
-
     void OnDisable()
     {
         GameEvents.OnWaveChanged -= UpdateZoom;
+        GameEvents.OnRestart -= ResetCamera;
     }
-
-    public float GetTopWorldY()
+    public void SetOrthographicSize(float size)
     {
-        float distance = Mathf.Abs(transform.position.z);
-
-        Vector3 topPoint = mainCamera.ViewportToWorldPoint(new Vector3(0.5f,1f,distance));
-
-        return topPoint.y;
-    }
-    public void SetZoom(float zPosition)
-    {
-        targetZ = zPosition;
+        targetSize = size;
     }
     private void UpdateZoom(int wave)
     {
         if (wave <= 5)
-        {
-            SetZoom(5f);
-        }
+            SetOrthographicSize(13f);
         else if (wave <= 10)
-        {
-            SetZoom(-10f);
-        }
+            SetOrthographicSize(14f);
         else
-        {
-            SetZoom(-20f);
-        }
+            SetOrthographicSize(15f);
+    }
+    public void ResetCamera()
+    {
+        targetSize = defaultSize;
+        mainCamera.orthographicSize = defaultSize;
+        transform.position = defaultPosition;
     }
 }

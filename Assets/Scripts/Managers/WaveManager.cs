@@ -7,20 +7,16 @@ using UnityEngine;
 public class WaveManager : MonoBehaviour
 {
     [SerializeField] private float baseWaveDuration = 20f;
-
+    [SerializeField] private SpawnManager spawnManager;
     private float waveTimer;
-
     private int currentWave;
-
-    private SpawnManager spawnManager;
 
     // Prevents wave updates after game over
     private bool waveActive = false;
 
     void Start()
     {
-        // Cache SpawnManager reference once at startup
-        spawnManager = FindFirstObjectByType<SpawnManager>();
+        
     }
 
     // ========================
@@ -67,8 +63,7 @@ public class WaveManager : MonoBehaviour
 
         waveTimer = baseWaveDuration;
 
-        float spawnRate =
-            Mathf.Max(0.25f, 1.5f - currentWave * 0.1f);
+        float spawnRate = Mathf.Max(0.25f, 1.5f - currentWave * 0.1f);
 
         spawnManager.SetObstacleSpawnRate(spawnRate);
         GameEvents.OnWaveChanged?.Invoke(currentWave);
@@ -76,11 +71,15 @@ public class WaveManager : MonoBehaviour
 
     void NextWave()
     {
-        currentWave++;
+        waveActive = false;
 
+        GameEvents.OnUpgradePhaseStart?.Invoke();
+    }
+    public void ContinueToNextWave()
+    {
+        currentWave++;
         BeginWave();
     }
-
     void StopWaveSystem()
     {
         waveActive = false;

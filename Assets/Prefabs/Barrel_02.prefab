@@ -14,9 +14,9 @@ GameObject:
   - component: {fileID: 3980185105619013776}
   - component: {fileID: 3515471859586203974}
   - component: {fileID: 344059486765069343}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Barrel_02
-  m_TagString: Untagged
+  m_TagString: Obstacle
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -153,11 +153,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0105613e418ea1c438390341a269fb0b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExplosiveObstacle
-  explosionRadius: 5
+  pointValue: 5
+  explosionRadius: 4
   explosionDamage: 1
   warningRing: {fileID: 6526937514877763363, guid: e146a8e7b3daecc49acce44bfe1f580d, type: 3}
   fuseTime: 0.75
-  triggerRadius: 3
+  triggerRadius: 2
   explosionParticle: {fileID: 8840315387952333541, guid: 5d0d65ff0825dcb4fbfd04d6c3213b01, type: 3}
   playerLayer:
     serializedVersion: 2

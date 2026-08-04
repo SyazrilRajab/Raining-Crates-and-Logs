@@ -1,4 +1,3 @@
-using UnityEngine;
 using System;
 
 public static class GameEvents
@@ -21,6 +20,11 @@ public static class GameEvents
     public static Action OnUnfreezeObstacles;
     public static Action<float> OnDashUsed;
     public static Action OnDashReady;
+    public static Action OnDoubleScoreCollected;
     public static System.Action<int> OnScoreMultiplierChanged;
+    public static Action OnUpgradePhaseStart;
+    public static Action OnUpgradePhaseEnd;
+    public static Action OnUpgradeMenuOpened;
+    public static Action OnUpgradeMenuClosed;
 }
 

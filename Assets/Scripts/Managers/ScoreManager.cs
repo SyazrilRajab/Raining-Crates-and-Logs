@@ -23,6 +23,7 @@ public class ScoreManager : MonoBehaviour
         GameEvents.OnGameStart += StartGame;
         GameEvents.OnGameOver += EndGame;
         GameEvents.OnScoreAdd += AddScore;
+        GameEvents.OnDoubleScoreCollected += AddMultiplierStack;
     }
 
     void OnDisable()
@@ -30,6 +31,7 @@ public class ScoreManager : MonoBehaviour
         GameEvents.OnGameStart -= StartGame;
         GameEvents.OnGameOver -= EndGame;
         GameEvents.OnScoreAdd -= AddScore;
+        GameEvents.OnDoubleScoreCollected -= AddMultiplierStack;
     }
 
     void StartGame()
@@ -73,8 +75,7 @@ public class ScoreManager : MonoBehaviour
             StopCoroutine(multiplierRoutine);
         }
 
-        multiplierRoutine =
-            StartCoroutine(MultiplierRoutine(duration));
+        multiplierRoutine = StartCoroutine(MultiplierRoutine(duration));
 
         GameEvents.OnScoreMultiplierChanged?.Invoke(CurrentMultiplier);
     }
