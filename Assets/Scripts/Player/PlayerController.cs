@@ -38,7 +38,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     // ========================
 
     private Camera mainCamera;
-    private Renderer playerRenderer;
+    [SerializeField] private Renderer playerRenderer;
     private TrailRenderer trail;
     private Animator animator;
 
@@ -108,7 +108,6 @@ public class PlayerController : MonoBehaviour, IDamageable
         GameEvents.OnHealthChanged?.Invoke(currentHP);
         // Player begins inactive until gameplay starts
         SetState(new PlayerStoppedState(this));
-        playerRenderer = GetComponentInChildren<Renderer>();
         trail = GetComponent<TrailRenderer>();
         animator = GetComponentInChildren<Animator>();
     }
@@ -424,9 +423,7 @@ public class PlayerController : MonoBehaviour, IDamageable
     {
         float flashDuration = 2f;
         float flashInterval = 0.1f;
-
         float timer = 0f;
-
         while (timer < flashDuration)
         {
             playerRenderer.enabled = !playerRenderer.enabled;
@@ -447,7 +444,6 @@ public class PlayerController : MonoBehaviour, IDamageable
             trail.emitting = true;
         }
     }
-
     public void DisableDashTrail()
     {
         if (trail != null)

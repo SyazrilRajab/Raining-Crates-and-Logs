@@ -16,4 +16,4 @@ MonoBehaviour:
   description: Increases move speed by 1.
   icon: {fileID: 0}
   type: 4
-  amount: 5
+  amount: 2

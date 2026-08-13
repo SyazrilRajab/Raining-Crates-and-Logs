@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleSpawnData
   obstaclePrefab: {fileID: 816959098812786320, guid: 0e144e0ce23de114bb5bf5252e0994b9, type: 3}
   spawnWeight: 0.2
+  maximumWave: 999
   minimumWave: 3

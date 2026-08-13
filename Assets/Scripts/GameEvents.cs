@@ -9,6 +9,7 @@ public static class GameEvents
     public static Action OnRestart; 
     public static System.Action<int> OnScoreAdd;
     public static Action OnPlayerHit;
+    public static Action OnExplosion;
     public static Action OnPauseRequest;
     public static Action OnPauseToggleRequest;
     public static Action OnResumeRequest;
@@ -26,5 +27,6 @@ public static class GameEvents
     public static Action OnUpgradePhaseEnd;
     public static Action OnUpgradeMenuOpened;
     public static Action OnUpgradeMenuClosed;
+    public static Action OnQuitRequested;
 }
 

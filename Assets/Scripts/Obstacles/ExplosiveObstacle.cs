@@ -98,6 +98,8 @@ public class ExplosiveObstacle : ObstacleBase
         if (explosionParticle != null)
             Instantiate(explosionParticle,transform.position,Quaternion.identity);
 
+        GameEvents.OnExplosion?.Invoke();
+
         ApplyDamage();
 
         DestroySelf();

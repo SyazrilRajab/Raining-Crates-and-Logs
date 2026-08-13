@@ -10,12 +10,16 @@ public class SpawnManager : MonoBehaviour
     [SerializeField] private float spawnOffset = 2f;
     [SerializeField] private List<ObstacleSpawnData> obstaclePool;
     [SerializeField] private List<CollectibleSpawnData> collectiblePool;
+    [SerializeField] private ObstaclePool obstaclePoolManager;
+    [SerializeField] private float patternSpacing = 2f;
+    [SerializeField] private float formationHorizontalSpacing = 2f;
+    [SerializeField] private float formationVerticalSpacing = 2f;
     private int currentWave = 1;
     private Coroutine spawnCoroutine;
     private Coroutine collectibleCoroutine;
     private float lastObstacleSpawnX;
     private float lastCollectibleSpawnX;
-    private bool obstaclesFrozen;
+    private bool spawningFrozen;
 
     // ========================
     // Event Subscriptions
@@ -71,7 +75,7 @@ public class SpawnManager : MonoBehaviour
         {
             yield return new WaitForSeconds(obstacleSpawnRate);
 
-            if (!obstaclesFrozen)
+            if (!spawningFrozen)
             {
                 SpawnObstacle();
             }
@@ -83,7 +87,7 @@ public class SpawnManager : MonoBehaviour
         {
             yield return new WaitForSeconds(Random.Range(3f, 6f));
 
-            if (!obstaclesFrozen)
+            if (!spawningFrozen)
             {
                 SpawnCollectible();
             }
@@ -92,18 +96,10 @@ public class SpawnManager : MonoBehaviour
 
     void ResetSpawning()
     {
-        obstaclesFrozen = false;
-
+        spawningFrozen = false;
         StopSpawning();
-
-        // Destroy all remaining obstacles
-        GameObject[] objs = GameObject.FindGameObjectsWithTag("Obstacle");
-        foreach (GameObject obj in objs)
-        {
-            Destroy(obj);
-        }
+        obstaclePoolManager.ReturnAll();
         GameObject[] collectibleObjects = GameObject.FindGameObjectsWithTag("Collectible");
-
         foreach (GameObject obj in collectibleObjects)
         {
             Destroy(obj);
@@ -111,14 +107,13 @@ public class SpawnManager : MonoBehaviour
     }
     void FreezeSpawning()
     {
-        obstaclesFrozen = true;
+        spawningFrozen = true;
     }
 
     void UnfreezeSpawning()
     {
-        obstaclesFrozen = false;
+        spawningFrozen = false;
     }
-
     void SpawnObstacle()
     {
         // Build a list of obstacles that are unlocked for the current wave
@@ -135,48 +130,98 @@ public class SpawnManager : MonoBehaviour
         if (availableObstacles.Count == 0)
             return;
 
-        ObstacleSpawnData selectedObstacle = GetWeightedObstacle(availableObstacles);
-
-        float x;
-        int tries = 0;
-
-        do
-        {
-            x = Random.Range(CameraManager.Instance.LeftBoundary,CameraManager.Instance.RightBoundary);
-
-            tries++;
-        }
-        while (Mathf.Abs(x - lastObstacleSpawnX) < obstacleMinSpacing && tries < 10);
-
-        lastObstacleSpawnX = x;
-
-        float spawnY = CameraManager.Instance.TopBoundary + spawnOffset;
-        Vector3 spawnPos = new Vector3(x, spawnY, 0f);
+        ObstacleSpawnData selectedObstacle = WeightedRandom.Choose(availableObstacles,obstacle => obstacle.spawnWeight);
 
         GameObject prefab = selectedObstacle.obstaclePrefab;
 
-        Instantiate(prefab, spawnPos, prefab.transform.rotation);
-    }
-    private ObstacleSpawnData GetWeightedObstacle(List<ObstacleSpawnData> pool)
-    {
-        float totalWeight = 0f;
+        float centerX = GetSpawnX(lastObstacleSpawnX, obstacleMinSpacing);
+        lastObstacleSpawnX = centerX;
 
-        foreach (ObstacleSpawnData data in pool)
+        float spawnY = CameraManager.Instance.TopBoundary + spawnOffset;
+
+        // Pick one of five formation types
+        int pattern = Random.Range(0, 5);
+
+        switch (pattern)
         {
-            totalWeight += data.spawnWeight;
+            // -----------------------------
+            // Pattern 0
+            // Single obstacle
+            // -----------------------------
+            case 0:
+                {
+                    obstaclePoolManager.Get(prefab,new Vector3(centerX, spawnY, 0f),prefab.transform.rotation);
+                    break;
+                }
+
+            // -----------------------------
+            // Pattern 1
+            // Vertical line
+            // O
+            // O
+            // O
+            // -----------------------------
+            case 1:
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        obstaclePoolManager.Get(prefab, new Vector3(centerX, spawnY + i * formationVerticalSpacing, 0f),prefab.transform.rotation);
+                    }
+                    break;
+                }
+
+            // -----------------------------
+            // Pattern 2
+            // Horizontal line
+            // O O O
+            // -----------------------------
+            case 2:
+                {
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        obstaclePoolManager.Get(prefab, new Vector3(centerX + i * formationHorizontalSpacing, spawnY, 0f),prefab.transform.rotation);
+                    }
+                    break;
+                }
+
+            // -----------------------------
+            // Pattern 3
+            // Diagonal ↘
+            // O
+            //   O
+            //     O
+            // -----------------------------
+            case 3:
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = centerX + (i - 1) * formationHorizontalSpacing;
+                        float y = spawnY + (2 - i) * formationVerticalSpacing;
+
+                        obstaclePoolManager.Get(prefab, new Vector3(x, y, 0f),prefab.transform.rotation);
+                    }
+                    break;
+                }
+
+            // -----------------------------
+            // Pattern 4
+            // Diagonal ↙
+            //     O
+            //   O
+            // O
+            // -----------------------------
+            case 4:
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        float x = centerX - (i - 1) * formationHorizontalSpacing;
+                        float y = spawnY + (2 - i) * formationVerticalSpacing;
+
+                        obstaclePoolManager.Get(prefab, new Vector3(x, y, 0f),prefab.transform.rotation);
+                    }
+                    break;
+                }
         }
-
-        float randomPoint = Random.Range(0f, totalWeight);
-
-        foreach (ObstacleSpawnData data in pool)
-        {
-            if (randomPoint < data.spawnWeight)
-                return data;
-
-            randomPoint -= data.spawnWeight;
-        }
-
-        return pool[pool.Count - 1];
     }
     public void SetObstacleSpawnRate(float newRate)
     {
@@ -198,19 +243,9 @@ public class SpawnManager : MonoBehaviour
         if (availableCollectibles.Count == 0)
             return;
 
-        CollectibleSpawnData selectedCollectible = GetWeightedCollectible(availableCollectibles);
+        CollectibleSpawnData selectedCollectible = WeightedRandom.Choose(availableCollectibles,collectible => collectible.spawnWeight);
 
-        float x;
-        int tries = 0;
-
-        do
-        {
-            x = Random.Range(CameraManager.Instance.LeftBoundary, CameraManager.Instance.RightBoundary);
-
-            tries++;
-        }
-        while (Mathf.Abs(x - lastCollectibleSpawnX) < collectibleMinSpacing && tries < 10);
-
+        float x = GetSpawnX(lastCollectibleSpawnX, collectibleMinSpacing);
         lastCollectibleSpawnX = x;
 
         float spawnY = CameraManager.Instance.TopBoundary + spawnOffset;
@@ -220,26 +255,20 @@ public class SpawnManager : MonoBehaviour
 
         Instantiate(prefab, spawnPos, prefab.transform.rotation);
     }
-    private CollectibleSpawnData GetWeightedCollectible(List<CollectibleSpawnData> pool)
+    private float GetSpawnX(float lastSpawnX, float minSpacing)
     {
-        float totalWeight = 0f;
+        float x;
+        int tries = 0;
 
-        foreach (CollectibleSpawnData data in pool)
+        do
         {
-            totalWeight += data.spawnWeight;
+            x = Random.Range(CameraManager.Instance.LeftBoundary,CameraManager.Instance.RightBoundary);
+
+            tries++;
         }
+        while (Mathf.Abs(x - lastSpawnX) < minSpacing && tries < 10);
 
-        float randomPoint = Random.Range(0f, totalWeight);
-
-        foreach (CollectibleSpawnData data in pool)
-        {
-            if (randomPoint < data.spawnWeight)
-                return data;
-
-            randomPoint -= data.spawnWeight;
-        }
-
-        return pool[pool.Count - 1];
+        return x;
     }
     void UpdateCurrentWave(int wave)
     {

@@ -11,6 +11,9 @@ public class ObstacleBase : MonoBehaviour
     private bool isDestroyed;
     protected bool isFrozen;
 
+    private ObstaclePool obstaclePool;
+    private GameObject poolPrefab;
+
     public int PointValue => pointValue;
     public Rigidbody Rigidbody => rb;
 
@@ -28,6 +31,7 @@ public class ObstacleBase : MonoBehaviour
 
         if (col != null)
             col.enabled = true;
+
         GameEvents.OnRestart += DestroySelf;
         GameEvents.OnFreezeObstacles += Freeze;
         GameEvents.OnUnfreezeObstacles += Unfreeze;
@@ -42,13 +46,24 @@ public class ObstacleBase : MonoBehaviour
         GameEvents.OnGameOver -= OnGameOver;
     }
 
+    public void SetPool(ObstaclePool pool, GameObject prefab)
+    {
+        obstaclePool = pool;
+        poolPrefab = prefab;
+    }
+
     protected virtual void OnCollisionEnter(Collision collision)
     {
-        if (hasCollided || isDestroyed) return;
+        if (hasCollided || isDestroyed)
+            return;
 
         if (collision.gameObject.TryGetComponent<PlayerController>(out var player))
         {
-            if (player.IsDashing) return;
+            if (player.IsDashing)
+            {
+                DestroySelf();
+                return;
+            }
 
             hasCollided = true;
             OnHitPlayer(player);
@@ -77,7 +92,7 @@ public class ObstacleBase : MonoBehaviour
 
     protected virtual void Freeze()
     {
-        if (isDestroyed) 
+        if (isDestroyed)
             return;
 
         isFrozen = true;
@@ -87,12 +102,13 @@ public class ObstacleBase : MonoBehaviour
             rb.linearVelocity = Vector3.zero;
             rb.isKinematic = true;
         }
+
         OnFrozen();
     }
 
     protected virtual void Unfreeze()
     {
-        if (isDestroyed) 
+        if (isDestroyed)
             return;
 
         isFrozen = false;
@@ -101,6 +117,7 @@ public class ObstacleBase : MonoBehaviour
         {
             rb.isKinematic = false;
         }
+
         OnUnfrozen();
     }
 
@@ -111,22 +128,32 @@ public class ObstacleBase : MonoBehaviour
 
     public virtual void DestroySelf()
     {
-        if (isDestroyed) return;
+        if (isDestroyed)
+            return;
+
         isDestroyed = true;
 
         GameEvents.OnFreezeObstacles -= Freeze;
         GameEvents.OnUnfreezeObstacles -= Unfreeze;
         GameEvents.OnGameOver -= OnGameOver;
         GameEvents.OnRestart -= DestroySelf;
-        Destroy(gameObject);
+
+        if (obstaclePool != null && poolPrefab != null)
+        {
+            obstaclePool.Return(gameObject, poolPrefab);
+        }
+        else
+        {
+            // Fallback for obstacles that aren't being pooled
+            Destroy(gameObject);
+        }
     }
+
     protected virtual void OnFrozen()
     {
-
     }
 
     protected virtual void OnUnfrozen()
     {
-
     }
 }

@@ -26,6 +26,7 @@ public class GameManager : MonoBehaviour
         GameEvents.OnPauseRequest += PauseGame;
         GameEvents.OnResumeRequest += ResumeGame;
         GameEvents.OnPauseToggleRequest += TogglePause;
+        GameEvents.OnQuitRequested += QuitGame;
     }
 
     void OnDisable()
@@ -33,6 +34,10 @@ public class GameManager : MonoBehaviour
         GameEvents.OnGameStartWithDifficulty -= StartGame;
         GameEvents.OnPlayerDied -= GameOver;
         GameEvents.OnRestart -= RestartGame;
+        GameEvents.OnPauseRequest -= PauseGame;
+        GameEvents.OnResumeRequest -= ResumeGame;
+        GameEvents.OnPauseToggleRequest -= TogglePause;
+        GameEvents.OnQuitRequested -= QuitGame;
     }
 
     void StartGame(int difficulty)
@@ -85,5 +90,14 @@ public class GameManager : MonoBehaviour
             PauseGame();
         else
             ResumeGame();
+    }
+    private void QuitGame()
+    {
+        Debug.Log("Quit pressed");
+#if UNITY_EDITOR
+    UnityEditor.EditorApplication.isPlaying = false;
+#else
+    Application.Quit();
+#endif
     }
 }
